@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xưởng Video — bàn dựng</title>
+<style>
+  :root {
+    --ink: #1c2929; --paper: #f6f4ed; --card: #fffdf7;
+    --teal: #12564d; --teal-dark: #0d4139; --line: #ddd8c8;
+    --mut: #6b7368; --bad: #a4352a; --ok: #2c6b46; --warn-bg: #efe9d3;
+    --orange: #d9702b;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font-family:'Avenir Next','Segoe UI',sans-serif; font-size:15px; }
+  header { padding:22px 26px 16px;
+           background-image:
+             linear-gradient(rgba(18,86,77,.06) 1px, transparent 1px),
+             linear-gradient(90deg, rgba(18,86,77,.06) 1px, transparent 1px);
+           background-size: 22px 22px;
+           border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:10px;
+           max-width:880px; margin:0 auto; }
+  .mark { width:26px; height:18px; background:var(--orange);
+          border-radius:3px; position:relative; flex:none; }
+  .mark::after { content:''; position:absolute; right:-5px; top:5px;
+                 border-left:6px solid var(--orange);
+                 border-top:4px solid transparent;
+                 border-bottom:4px solid transparent; }
+  .brand b { font-family:Georgia,'Iowan Old Style',serif; font-size:20px;
+             letter-spacing:.5px; }
+  nav { display:flex; gap:8px; margin-left:auto; }
+  nav a { padding:9px 18px; min-height:44px; display:inline-flex;
+          align-items:center; border:1px solid var(--line);
+          border-radius:999px; color:var(--ink); text-decoration:none;
+          background:var(--card); font-weight:600; }
+  nav a.on { background:var(--teal); color:#fff; border-color:var(--teal); }
+  main { max-width:880px; margin:0 auto; padding:18px 20px 60px; }
+  footer { max-width:880px; margin:0 auto; padding:14px 20px 30px;
+           border-top:1px solid var(--line); color:var(--mut);
+           font-size:13px; }
+  .inkrule { border:none; border-top:1px solid var(--ink);
+             width:56px; margin:0 0 22px; }
+  .actrow { display:flex; gap:14px; align-items:flex-end;
+            flex-wrap:wrap; }
+  .actrow > .grow { flex:1 1 220px; min-width:0; }
+  .actrow .btn-pri { margin-left:auto; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); }
+                    to { opacity:1; transform:none; } }
+  #view > * { animation:rise .28s ease both; }
+  h1, .hero { font-family:Georgia,'Iowan Old Style',serif; }
+  .kicker { color:var(--teal); font-weight:700; letter-spacing:2px;
+            font-size:12px; margin:6px 0 4px; }
+  .hero { font-size:clamp(32px,4.5vw,55px); margin:2px 0 10px;
+          line-height:1.1; }
+  .scope { color:var(--mut); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line);
+          border-radius:10px; padding:14px 16px; margin:12px 0; }
+  textarea, input[type=text], select {
+    font-family:inherit; font-size:15px; color:var(--ink);
+    background:#fff; border:1px solid var(--line); border-radius:8px;
+    padding:10px 12px; }
+  textarea { width:100%; min-height:88px; resize:vertical; }
+  textarea:focus-visible, input:focus-visible, select:focus-visible,
+  button:focus-visible, a:focus-visible {
+    outline:3px solid rgba(18,86,77,.45); outline-offset:1px; }
+  label { font-weight:600; display:block; margin:10px 0 4px; }
+  .btn { min-height:44px; padding:9px 20px; border-radius:8px; border:1px
+         solid var(--line); background:var(--card); color:var(--ink);
+         font-weight:700; font-size:15px; cursor:pointer; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn-pri { background:var(--teal); border-color:var(--teal); color:#fff; }
+  .btn-pri:hover:not(:disabled) { background:var(--teal-dark); }
+  .btn-no { border-color:#c8a9a0; color:var(--bad); }
+  .btn-ok { border-color:#9cc4ab; color:var(--ok); }
+  .mut { color:var(--mut); } .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .badge { display:inline-block; padding:2px 10px; border-radius:12px;
+           font-size:12px; font-weight:700; vertical-align:middle; }
+  .b-ok { background:#dceadf; color:var(--ok); }
+  .b-wait { background:#efe6c9; color:#8a6d1d; }
+  .b-bad { background:#f2d8d2; color:var(--bad); }
+  .b-run { background:#d5e5ec; color:#20556b; }
+  .jobrow { border:1px solid var(--line); border-radius:8px; padding:10px 14px;
+            margin:8px 0; background:var(--card); }
+  .jobrow .top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .jobrow .brief { flex:1 1 200px; min-width:0; overflow:hidden;
+                   text-overflow:ellipsis; }
+  .warnline { background:var(--warn-bg); color:#6d5c1e;
+              border:1px solid #d9cf9f; border-radius:6px;
+              padding:6px 10px; margin:6px 0; }
+  .vrow { display:flex; gap:10px; align-items:center; padding:10px 4px;
+          border-bottom:1px solid var(--line); min-height:44px; }
+  .vrow a.t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis;
+              white-space:nowrap; color:var(--ink); font-weight:600;
+              text-decoration:none; }
+  .vrow a.t:hover { text-decoration:underline; }
+  video { width:100%; max-height:70vh; background:#0b0d10; border-radius:8px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line);
+           vertical-align:top; }
+  .scn { padding:6px 0; border-bottom:1px dashed var(--line); }
+  .sheet { width:100%; border-radius:8px; }
+  details { margin:10px 0; border:1px solid var(--line); border-radius:8px;
+            background:var(--card); }
+  details > summary { padding:10px 14px; min-height:44px; font-weight:700;
+                      cursor:pointer; display:flex; align-items:center; }
+  details > .inner { padding:0 14px 12px; }
+  #jobbox pre { margin:6px 0 0; font-size:12px; color:var(--mut);
+                white-space:pre-wrap; max-height:150px; overflow:auto; }
+  @media (max-width:760px) { main { padding:14px 14px 60px; }
+    header { padding:14px; }
+    .brand b, nav a { white-space:nowrap; }
+    nav a { padding-inline:10px; }
+    .vrow a.t { white-space:normal; }
+    .actrow { flex-direction:column; align-items:stretch; }
+    .actrow > .grow { flex:0 0 auto; }
+    .actrow .btn-pri { margin-left:0; } }
+  @media (max-width:360px) {
+    .brand { flex-wrap:wrap; }
+    nav { margin-left:0; flex-wrap:wrap; } }
+  @media (prefers-reduced-motion: reduce) {
+    * { scroll-behavior:auto; transition:none; animation:none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark"></span><b>Xưởng Video</b>
+    <nav>
+      <a href="#tao" id="navTao">Tạo video</a>
+      <a href="#thu-vien" id="navThu">Thư viện</a>
+    </nav>
+  </div>
+</header>
+<main id="view"></main>
+<footer>Xưởng Video · dựng tại chỗ · hình &amp; tài liệu NASA
+  · lời đọc tiếng Việt</footer>
+<script>
+const $ = s => document.querySelector(s);
+let cur = null, curFmt = 'doc', curVer = 0, pollTimer = null;
+let crPollTimer = null;
+
+const JOB_LBL = {queued:'Trong hàng', running:'Đang chạy',
+                 succeeded:'Đã xong', failed:'Lỗi', need_user:'Cần hỏi',
+                 cancelled:'Đã dừng'};
+const STAGE_LBL = {queued:'Chờ', research:'Tìm tài liệu',
+                   writing:'Viết lời', checking:'Đối chiếu nguồn',
+                   rendering:'Dựng video', verifying:'Kiểm lại', done:'Xong'};
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function safeHref(u) {
+  try { const s = String(u||''); return /^https?:/i.test(s) ? s : '#'; }
+  catch { return '#'; }
+}
+
+/* ---------- routing ---------- */
+
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  $('#navTao').classList.toggle('on', !h || h === 'tao');
+  $('#navThu').classList.toggle('on',
+    h === 'thu-vien' || (h !== '' && h !== 'tao'));
+  if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+  if (crPollTimer) { clearTimeout(crPollTimer); crPollTimer = null; }
+  if (h === '' || h === 'tao') { cur = null; showCreate(); }
+  else if (h === 'thu-vien') { cur = null; showLibrary(); }
+  else openVideo(h);
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- tạo video ---------- */
+
+async function showCreate() {
+  const keep = sessionStorage.getItem('xuong-draft') || '';
+  $('#view').innerHTML = `
+    <p class="kicker">XƯỞNG / BÀN DỰNG</p>
+    <h1 class="hero">Bạn muốn làm video gì?</h1>
+    <hr class="inkrule">
+    <p class="scope">Kho hình &amp; tài liệu: NASA. Lời đọc tiếng Việt,
+      một video dọc + một ngang, khoảng 60–80 giây.</p>
+    <div class="card">
+      <label for="createPrompt">Ý tưởng video</label>
+      <textarea id="createPrompt" maxlength="4000"
+        placeholder="Vì sao vết đen Mặt Trời trông tối dù vẫn phát sáng?">${esc(keep)}</textarea>
+      <div class="actrow">
+        <div class="grow">
+          <label for="createBackend">AI viết kịch bản</label>
+          <select id="createBackend">
+            <option value="devin">Devin</option>
+            <option value="codex">Codex</option>
+          </select>
+        </div>
+        <button class="btn btn-pri" id="btnCreate"
+          ${keep.trim() ? '' : 'disabled'}>Tạo video</button>
+      </div>
+      <p class="mut" id="createMsg" role="status"></p>
+    </div>
+    <h2 style="font-size:17px">Việc tạo gần đây</h2>
+    <div id="creationJobs"></div>`;
+  const ta = $('#createPrompt'), bc = $('#btnCreate'),
+        bsel = $('#createBackend');
+  const syncBtn = () => {
+    bc.disabled = !ta.value.trim() || bc.dataset.busy === '1';
+  };
+  ta.addEventListener('input', e => {
+    sessionStorage.setItem('xuong-draft', e.target.value);
+    syncBtn();
+  });
+  bsel.addEventListener('change', () => { bsel.dataset.picked = '1'; });
+  bc.onclick = doCreate;
+  syncBtn();
+  try {
+    const j = await (await fetch('/api/creations')).json();
+    if (bsel.isConnected && j.default_backend && !bsel.dataset.picked)
+      bsel.value = j.default_backend;
+    renderCreations(j.jobs || []);
+    pollCreations();
+  } catch (e) {
+    const m = $('#createMsg');
+    if (m) m.textContent = 'Mất kết nối máy chủ — tải lại trang sau.';
+  }
+}
+
+async function pollCreations() {
+  if (crPollTimer) { clearTimeout(crPollTimer); crPollTimer = null; }
+  if (location.hash.slice(1) !== 'tao' && location.hash !== '') return;
+  let j;
+  try { j = await (await fetch('/api/creations')).json(); }
+  catch (e) {
+    const m = $('#createMsg');
+    if (m) m.textContent = 'Mất kết nối — đang chờ máy chủ…';
+    crPollTimer = setTimeout(pollCreations, 5000);
+    return;
+  }
+  if (location.hash.slice(1) !== 'tao' && location.hash !== '') return;
+  renderCreations(j.jobs || []);
+  if ((j.jobs || []).some(x => x.state === 'queued' || x.state === 'running'))
+    crPollTimer = setTimeout(pollCreations, 2500);
+}
+
+function renderCreations(jobs) {
+  const box = $('#creationJobs');
+  if (!box) return;
+  const jsn = JSON.stringify(jobs);
+  if (jsn === box.dataset.jobs) return;
+  box.dataset.jobs = jsn;
+  if (!jobs.length) {
+    box.innerHTML = '<p class="mut">Chưa có việc tạo nào.</p>'; return;
+  }
+  box.innerHTML = jobs.map(j => {
+    const active = j.state==='queued' || j.state==='running';
+    const lbl = active ? (STAGE_LBL[j.stage] || JOB_LBL[j.state])
+                       : (JOB_LBL[j.state] || j.state);
+    return `
+    <div class="jobrow">
+      <div class="top">
+        <span class="brief"><b>#${j.id}</b> ${esc(j.note)}</span>
+        <span class="badge ${j.state==='succeeded'?'b-ok':
+          j.state==='failed'?'b-bad':active?'b-run':'b-wait'}">
+          ${esc(lbl)}</span>
+      </div>
+      <div class="mut" style="font-size:13px">
+        ${esc(JOB_LBL[j.state] || j.state)} · backend ${esc(j.backend||'')}
+        ${j.stage ? '· ' + esc(STAGE_LBL[j.stage] || j.stage) : ''}</div>
+      ${j.question ? `<div class="warnline">Cần bạn: ${esc(j.question)}</div>` : ''}
+      ${j.error ? `<div class="warnline">Lỗi: ${esc(j.error)}</div>` : ''}
+      ${j.summary ? `<div class="mut">${esc(j.summary)}</div>` : ''}
+      <div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap">
+        ${j.state==='succeeded'
+          ? `<a class="btn btn-pri" href="#${esc(j.slug)}">Mở video</a>` : ''}
+        ${(j.state==='failed'||j.state==='need_user')
+          ? `<button class="btn" data-edit="${j.id}">Sửa ý tưởng</button>` : ''}
+        ${(j.state==='queued'||j.state==='running')
+          ? `<button class="btn btn-no" data-cancel="${j.id}">Dừng</button>` : ''}
+      </div>
+    </div>`;}).join('');
+  box.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => {
+    await fetch(`/api/creations/${b.dataset.cancel}/cancel`,
+                {method:'POST'});
+    pollCreations();
+  });
+  box.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    const j = jobs.find(x => x.id === +b.dataset.edit);
+    if (!j) return;
+    const ta = $('#createPrompt');
+    if (ta) { ta.value = j.note;
+              ta.dispatchEvent(new Event('input', {bubbles:true}));
+              ta.focus(); }
+    const bsel = $('#createBackend');
+    if (bsel && j.backend) bsel.value = j.backend;
+  });
+}
+
+async function doCreate() {
+  const msg = $('#createMsg'), btn = $('#btnCreate'),
+        ta = $('#createPrompt'), bsel = $('#createBackend');
+  const prompt = ta.value.trim();
+  const backend = bsel.value;
+  if (!prompt) { msg.textContent = 'Nêu ý tưởng trước đã.'; return; }
+  if (btn.dataset.busy === '1') return;
+  btn.dataset.busy = '1';
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/creations', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({prompt, backend})});
+    if (!btn.isConnected) return;
+    if (r.ok) {
+      msg.textContent = 'Đã xếp việc tạo — đang chạy.';
+      if (ta.isConnected && ta.value.trim() === prompt) {
+        sessionStorage.removeItem('xuong-draft');
+        ta.value = '';
+      }
+      pollCreations();
+    } else {
+      const j = await r.json().catch(()=>({}));
+      msg.textContent = j.detail || ('Lỗi ' + r.status);
+    }
+  } catch (e) {
+    if (btn.isConnected)
+      msg.textContent = 'Mất kết nối máy chủ — ý tưởng vẫn giữ, thử lại.';
+  } finally {
+    if (btn.isConnected) {
+      delete btn.dataset.busy;
+      btn.disabled = !(ta.isConnected && ta.value.trim());
+    }
+  }
+}
+
+/* ---------- thư viện ---------- */
+
+async function showLibrary() {
+  $('#view').innerHTML = `
+    <p class="kicker">XƯỞNG / BÀN DỰNG</p>
+    <h1 class="hero">Thư viện</h1>
+    <div id="libRows" class="card"><p class="mut">Đang tải…</p></div>`;
+  const vids = await (await fetch('/api/videos')).json();
+  const rows = $('#libRows');
+  if (!rows) return;
+  rows.innerHTML = vids.length ? '' : '<p class="mut">Chưa có video.</p>';
+  vids.forEach(v => {
+    const div = document.createElement('div');
+    div.className = 'vrow';
+    const dur = v.duration ? Math.round(v.duration) + 's' : '—';
+    const jobb = (v.job_state === 'queued' || v.job_state === 'running')
+                 && v.review?.status !== 'dang_sua'
+      ? ' <span class="badge b-run">Đang sửa</span>' : '';
+    div.innerHTML =
+      `<a class="t" href="#${esc(v.slug)}">${esc(v.title)}</a>` +
+      `<span class="mut">${dur}</span>` +
+      badge({status: v.review, qa: {ready_for_review: v.ready_for_review}}) +
+      jobb;
+    rows.appendChild(div);
+  });
+}
+
+/* ---------- video detail (giữ nguyên selectors/polling) ---------- */
+
+function badge(d) {
+  const st = (d.status && d.status.status) || 'cho_duyet';
+  let cls = 'b-wait', txt = 'Chờ duyệt';
+  if (st === 'da_duyet') { cls='b-ok'; txt='Đã duyệt'; }
+  if (st === 'dang_sua') { cls='b-run'; txt='Đang sửa'; }
+  if (st === 'sua_loi') { cls='b-bad'; txt='Sửa lỗi'; }
+  if (st === 'can_hoi') { cls='b-wait'; txt='Cần hỏi'; }
+  if (st === 'tra_lai') { cls='b-wait'; txt='Đã trả lại'; }
+  return `<span class="badge ${cls}">${txt}</span>`;
+}
+
+async function openVideo(slug) {
+  curVer = 0;
+  if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+  const r = await fetch('/api/videos/'+slug)
+    .catch(() => null);
+  if (location.hash.slice(1) !== slug) return;
+  if (!r || !r.ok) {
+    $('#view').innerHTML =
+      `<p class="kicker">XƯỞNG / BÀN DỰNG</p>
+       <p>${r ? `Không có video “${esc(slug)}”` : 'Mất kết nối máy chủ'} —
+       <a href="#thu-vien">về thư viện</a></p>`;
+    return;
+  }
+  const d = await r.json();
+  if (location.hash.slice(1) !== slug) return;
+  cur = d;
+  render(d);
+}
+
+function med(d, name) {
+  const v = (d.qa && d.qa.checked_at) || Date.now();
+  return `/media/${d.slug}/${name}?v=${encodeURIComponent(v)}`;
+}
+
+function srcFor(d, fmt) {
+  if (curVer)
+    return `/media/${d.slug}/versions/${curVer}/${d.slug}_${fmt}.mp4`;
+  return med(d, `${d.slug}_${fmt}.mp4`);
+}
+
+function render(d) {
+  const s = d.script || {}, qa = d.qa || {}, cr = d.credits || {};
+  const st = d.settings || {};
+  const ready = !!qa.ready_for_review;
+  const stt = (d.status && d.status.status) || 'cho_duyet';
+  const claims = s.claims || [];
+  const fc = {};
+  ((d.factcheck && d.factcheck.items) || []).forEach(i => fc[i.claim] = i);
+  const steps = (d.timing && d.timing.steps) || {};
+  const vers = d.versions || [];
+  const mc = d.music_choice;
+  const pendMc = !!(mc && d.job && d.job.state === 'need_user');
+  $('#view').innerHTML = `
+    <p class="kicker">XƯỞNG / BÀN DỰNG</p>
+    <h1 class="hero" style="font-size:24px">${esc(s.title || d.slug)}
+      ${badge(d)}</h1>
+    <p class="mut">${esc(d.slug)} · ${esc(s.description || '')}</p>
+    <div id="jobbox" style="display:none"></div>
+    <div class="card">
+      <p>
+        <button class="btn" id="fmtDoc">Bản dọc</button>
+        <button class="btn" id="fmtNgang">Bản ngang</button>
+      </p>
+      <video id="player" controls playsinline
+        src="${srcFor(d, curFmt)}"></video>
+      ${vers.length ? `<p class="mut">Phiên bản:
+        <a href="#" data-v="0" class="vlink">Bản hiện tại</a>
+        · ${vers.map(n =>
+          `<a href="#" data-v="${n}" class="vlink">v${n}</a>`).join(' · ')}
+        <span id="vview" class="mut"></span></p>` : ''}
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px">Ghi chú &amp; duyệt</h2>
+      <label for="note">Ghi chú sửa</label>
+      <textarea id="note">${esc(d.status && d.job?.kind !== 'create' && !d.music_choice
+        ? (d.status.note || '') : '')}</textarea>
+      <label for="backend">Bộ lập kế hoạch</label>
+      <select id="backend">
+        <option value="">Mặc định (${esc(d.backend || 'devin')})</option>
+        <option value="devin">Dùng Devin cho lần này</option>
+        <option value="codex">Dùng Codex cho lần này</option>
+      </select>
+      <p>
+        <button class="btn btn-ok" id="btnOk"
+          ${(ready && stt==='cho_duyet'
+             && !(d.job && (d.job.state==='queued'||d.job.state==='running'))
+             && !curVer)?'':'disabled'}>Duyệt</button>
+        <button class="btn btn-no" id="btnNo">Trả lại</button>
+      </p>
+      <p class="mut" id="msg" role="status"></p>
+    </div>
+    <details><summary>Kiểm lỗi
+      (${(qa.checks||[]).filter(c=>c.dat).length}/${(qa.checks||[]).length})
+      &amp; thời gian</summary><div class="inner">
+      <table><tr><th>Mục</th><th>Kết quả</th><th>Chi tiết</th></tr>
+      ${(qa.checks||[]).map(c => `<tr>
+        <td>${esc(c.ten)}</td>
+        <td class="${c.dat?'ok':'bad'}">${c.dat?'đạt':'không đạt'}</td>
+        <td class="mut">${esc(c.chi_tiet)}</td></tr>`).join('')}
+      </table>
+      ${(qa.warnings||[]).map(w => `<div class="warnline">⚠ ${esc(w)}</div>`).join('')}
+      <table><tr><th>Bước</th><th>Giây</th></tr>
+      ${Object.entries(steps).map(([k,v]) =>
+        `<tr><td>${esc(k)}</td><td>${esc(v.seconds ?? '—')}</td></tr>`).join('')}
+      </table>
+    </div></details>
+    <details id="musicSettings" ${d.music_choice ? 'open' : ''}>
+      <summary>Cài đặt video này (giọng, nhạc)</summary><div class="inner">
+      ${pendMc ? `<div class="card" id="pendingMusic"
+        style="border-color:var(--teal)">
+        <p style="margin:0 0 4px"><b>Đang phát:</b>
+          ${esc(cr.music ? cr.music.title : 'Không nhạc')}</p>
+        <p style="margin:0 0 8px"><b>Muốn ghép:</b> ${esc(mc.title)}
+          — <span class="bad">chưa có file</span></p>
+        <input type="file" id="attachInput" accept=".mp3,.m4a,.wav" hidden>
+        <p><button class="btn btn-pri" id="btnAttachMusic"
+          ${(d.job && (d.job.state==='queued'||d.job.state==='running'))
+             || curVer ? 'disabled' : ''}>Chọn file và ghép vào video</button></p>
+        <p class="mut">Chọn bản nhạc bạn được phép dùng. Xưởng tự dựng lại
+          cả hai khổ; bản đang phát vẫn giữ cho tới khi bản mới đạt
+          kiểm lỗi.</p>
+        <p><a href="https://www.tiktok.com/music/-${esc(mc.tiktok_sound_id)}"
+          target="_blank" rel="noopener noreferrer"
+          >Mở âm thanh trên TikTok</a></p>
+        ${(mc.apple_album_id && mc.apple_track_id) ? `<p>
+          <button type="button" class="btn" id="officialPreview"
+            >Nghe thử bản TSB trên Apple Music</button>
+          <div class="mut" style="margin-top:4px">Nghe thử trực tuyến
+            bản chính thức do Apple phát — không nằm trong video
+            xuất.</div>
+          <div id="officialPlayer"></div></p>` : ''}
+        ${d.voice_only_url ? `<p><a href="${esc(d.voice_only_url)}" download
+          >Tải bản dọc chỉ có giọng</a>
+          <div class="mut">Để tự thêm đúng âm thanh trong TikTok;
+            file này không có bản remix.</div></p>` : ''}
+        <small id="attachMsg" role="status"></small>
+      </div>` : ''}
+      <p class="mut">Tốc độ giọng: <input type="text" id="rate" size="6"
+        value="${esc(st.rate || '')}" placeholder="+18%">
+        (vd +25% = nhanh hơn 1,25 lần)</p>
+      <p class="mut">Nhạc: <select id="musicsel">
+        <option value="" disabled>— chọn nhạc —</option></select>
+        <label class="mut"><input type="file" id="musicfile"
+          accept=".mp3,.m4a,.wav,audio/*" style="display:none">
+        <button class="btn" id="btnUpload">Tải file nhạc</button></label></p>
+      <p><button class="btn" id="btnSettings">Áp cài đặt (không cần AI)</button></p>
+    </div></details>
+    <details><summary>Kịch bản (${(s.scenes||[]).length} cảnh)</summary>
+      <div class="inner">
+      ${(s.scenes||[]).map((sc,i)=>`<div class="scn"><b>${i+1}.</b>
+        ${esc(sc.narration)}
+        <div class="mut">query: ${esc(sc.visual_query)} · keyword:
+          ${esc(sc.keyword)}</div></div>`).join('')}
+      <h2 style="font-size:15px">Nhận định &amp; nguồn</h2>
+      <table><tr><th>Nhận định</th><th>Soát</th><th>Nguồn</th></tr>
+      ${claims.map(c => { const f = fc[c.text] || {};
+        return `<tr><td>${esc(c.text)}</td>
+          <td>${esc(f.verdict || '—')}</td>
+          <td><a href="${esc(safeHref(c.source_url))}" target="_blank"
+             rel="noopener noreferrer">nguồn</a>
+            ${f.evidence?`<div class="mut">${esc(f.evidence)}</div>`:''}
+          </td></tr>`;}).join('')}
+      </table>
+    </div></details>
+    <details><summary>Nguồn hình &amp; nhạc, ảnh lưới</summary>
+      <div class="inner">
+      <table><tr><th>Cảnh</th><th>Clip</th><th>NASA id</th>
+        <th>Tiêu đề</th></tr>
+      ${(cr.visuals||[]).map(v=>`<tr><td>${esc(v.scene)}</td>
+        <td>${esc(v.clip)}</td>
+        <td><a href="${esc(safeHref(v.page_url))}" target="_blank"
+           rel="noopener noreferrer">${esc(v.nasa_id)}</a></td>
+        <td class="mut">${esc(v.title)}</td></tr>`).join('')}
+      </table>
+      <p class="mut">${cr.music
+        ? 'Nhạc: "'+esc(cr.music.title)+'" — '+esc(cr.music.artist)
+          + (cr.music.site ? ' ('+esc(cr.music.site)+')' : '')
+          + (cr.music.license ? ', '+esc(cr.music.license) : '')
+        : 'Không dùng nhạc nền'}</p>
+      <p><img class="sheet" src="${med(d,'clips_sheet.png')}"
+        onerror="this.style.display='none'"></p>
+    </div></details>`;
+  $('#fmtDoc').onclick = () => setFmt('doc');
+  $('#fmtNgang').onclick = () => setFmt('ngang');
+  $('#btnOk').onclick = () => doReview(d.slug, 'approve');
+  $('#btnNo').onclick = () => doReview(d.slug, 'reject');
+  const bs = $('#btnSettings');
+  if (bs) bs.onclick = () => doSettings(d.slug);
+  const bu = $('#btnUpload');
+  if (bu) bu.onclick = () => $('#musicfile').click();
+  const mf = $('#musicfile');
+  if (mf) mf.onchange = e => doUpload(e.target.files[0]);
+  const ba = $('#btnAttachMusic'), ai = $('#attachInput');
+  if (ba && ai) {
+    ba.onclick = () => ai.click();
+    ai.onchange = e => attachRequested(d, e.target.files[0]);
+  }
+  const op = $('#officialPreview');
+  if (op) op.onclick = () => {
+    op.disabled = true;
+    const holder = $('#officialPlayer');
+    if (!holder || !mc) return;
+    const slugPart = mc.apple_album_id === '6773228368'
+      ? 'ly-nh%C3%A2n-s%E1%BA%A7u/' : '';
+    const fr = document.createElement('iframe');
+    fr.src = 'https://embed.music.apple.com/vn/album/' + slugPart
+      + encodeURIComponent(mc.apple_album_id)
+      + '?i=' + encodeURIComponent(mc.apple_track_id);
+    fr.width = '100%';
+    fr.height = '175';
+    fr.title = 'Nghe thử bản chính thức trên Apple Music';
+    fr.referrerPolicy = 'no-referrer';
+    fr.allow = 'encrypted-media';
+    holder.appendChild(fr);
+  };
+  document.querySelectorAll('.vlink').forEach(a =>
+    a.onclick = e => { e.preventDefault(); viewVersion(d.slug, +a.dataset.v); });
+  loadMusic(d);
+  updateJob(d);
+  const jobActive = d.job && (d.job.state==='queued'||d.job.state==='running');
+  if (jobActive) {
+    ['btnOk','btnNo','btnSettings','btnAttachMusic'].forEach(id => {
+      const b = $('#'+id); if (b) b.disabled = true; });
+    const m = $('#msg');
+    if (m) m.textContent = 'Đang sửa — việc #' + (d.job.id||'')
+      + ' đang chạy...';
+    pollTimer = setTimeout(() => pollJob(d.slug), 1500);
+  }
+  if (curVer) {
+    const b = $('#btnOk'); if (b) b.disabled = true;
+    const bam = $('#btnAttachMusic'); if (bam) bam.disabled = true;
+    const vv = $('#vview');
+    if (vv) vv.textContent = `— đang xem v${curVer} (${curFmt})`;
+  }
+}
+
+function setFmt(f) {
+  curFmt = f;
+  const p = $('#player');
+  if (p && cur) p.src = srcFor(cur, f);
+  const vv = $('#vview');
+  if (vv) vv.textContent = curVer ? `— đang xem v${curVer} (${f})`
+                                : '— bản hiện tại';
+}
+
+function viewVersion(slug, n) {
+  curVer = n;
+  const p = $('#player');
+  if (p && cur) p.src = srcFor(cur, curFmt);
+  const vv = $('#vview');
+  if (vv) vv.textContent = n ? `— đang xem v${n} (${curFmt})` : '— bản hiện tại';
+  const attach = $('#btnAttachMusic');
+  if (attach) attach.disabled = !!n || !!attach.dataset.busy ||
+    ['queued','running'].includes(cur?.job?.state);
+  const btn = $('#btnOk');
+  if (btn) {
+    if (n) btn.disabled = true;
+    else if (cur) {
+      const ready = cur.qa && cur.qa.ready_for_review;
+      const stt = (cur.status && cur.status.status) || 'cho_duyet';
+      const act = cur.job && (cur.job.state==='queued'
+                              || cur.job.state==='running');
+      btn.disabled = !(ready && stt==='cho_duyet' && !act);
+    }
+  }
+}
+
+function jobHtml(j, mc) {
+  if (!j) return '';
+  const isCreate = j.kind === 'create';
+  const lbl = isCreate && j.state === 'succeeded'
+    ? 'Đã tạo' : (JOB_LBL[j.state] || j.state);
+  let inner = `<b>Việc ${isCreate ? 'tạo' : 'sửa'} #${j.id}</b> —
+    ${esc(lbl)} · ${j.elapsed ?? 0}s · backend ${esc(j.backend||'')}`;
+  if (j.state==='queued'||j.state==='running')
+    inner += ` <button class="btn btn-no" id="btnCancel">Dừng</button>`;
+  if (j.state==='need_user' && mc) {
+    inner += ` <span class="badge b-wait">Chờ file nhạc</span>`;
+    inner += `<div class="warnline">Đã chọn: ${esc(mc.title)}.
+      Chờ file nhạc; bản đang phát chưa đổi.
+      <a href="https://www.tiktok.com/music/-${esc(mc.tiktok_sound_id)}"
+         target="_blank" rel="noopener noreferrer">nguồn nhạc</a>
+      · <a href="#" id="goAttach">Thêm file cho bài này</a></div>`;
+  } else if (j.question) {
+    inner += `<div class="warnline">Câu hỏi: ${esc(j.question)}</div>`;
+  }
+  if (j.error && !(j.state==='need_user' && mc))
+    inner += `<div class="warnline">Lỗi: ${esc(j.error)}</div>`;
+  if (j.state==='succeeded' && j.summary)
+    inner += `<div class="mut">${isCreate ? 'Đã tạo' : 'Đã sửa'}:
+      ${esc(j.summary)}</div>`;
+  if ((j.log_tail||[]).length)
+    inner += `<details><summary>Nhật ký việc</summary>
+      <pre>${j.log_tail.map(esc).join('\n')}</pre></details>`;
+  return inner;
+}
+
+function updateJob(d) {
+  const box = $('#jobbox');
+  if (!box) return;
+  if (!d.job) { box.style.display='none'; return; }
+  box.style.display = 'block';
+  box.innerHTML = jobHtml(d.job, d.music_choice);
+  const ga = $('#goAttach');
+  if (ga) ga.onclick = e => {
+    e.preventDefault();
+    const det = $('#musicSettings');
+    if (det) det.open = true;
+    const b = $('#btnAttachMusic');
+    if (b) { b.scrollIntoView({block:'center'}); b.focus(); }
+  };
+  const bc = $('#btnCancel');
+  if (bc) bc.onclick = async () => {
+    await fetch(`/api/videos/${d.slug}/cancel`, {method:'POST'});
+    pollJob(d.slug);
+  };
+}
+
+async function pollJob(slug) {
+  if (!slug) return;
+  if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+  const d = await (await fetch('/api/videos/'+slug)).json();
+  if (!cur || cur.slug !== slug || location.hash.slice(1) !== slug) return;
+  cur = d;
+  updateJob(d);
+  const active = d.job && (d.job.state==='queued'||d.job.state==='running');
+  if (active) {
+    ['btnOk','btnNo','btnSettings','btnAttachMusic'].forEach(id => {
+      const b = $('#'+id); if (b) b.disabled = true; });
+    const msg = $('#msg');
+    if (msg) msg.textContent = 'Đang sửa — việc #' + (d.job.id||'')
+      + ' đang chạy...';
+    pollTimer = setTimeout(() => pollJob(slug), 2000);
+    return;
+  }
+  const note = $('#note');
+  const keep = note ? note.value : null;
+  const focused = note && document.activeElement === note;
+  render(d);
+  if (keep !== null) {
+    const n2 = $('#note');
+    if (n2) { n2.value = keep; if (focused) n2.focus(); }
+  }
+  const msg2 = $('#msg');
+  const map = {succeeded:'Sửa xong — xem lại bản mới rồi duyệt.',
+               failed:'Việc sửa lỗi — xem khung việc phía trên.',
+               need_user:'Agent cần hỏi thêm — xem khung việc phía trên.',
+               cancelled:'Đã dừng việc sửa.'};
+  if (msg2 && d.job && map[d.job.state])
+    msg2.textContent = map[d.job.state];
+}
+
+async function loadMusic(d) {
+  const sel = $('#musicsel');
+  if (!sel) return;
+  const j = await (await fetch('/api/music')).json();
+  const curf = (d.settings||{}).music_selected || '';
+  const pend = d.music_choice
+    ? `<optgroup label="Bài bạn yêu cầu"><option value="" disabled>◷
+        ${esc(d.music_choice.title)} — chờ file</option></optgroup>` : '';
+  sel.innerHTML = '<option value="" disabled>— chọn nhạc —</option>' + pend +
+    '<optgroup label="File đang có">' +
+    j.tracks.map(t => `<option value="${esc(t.file)}"
+      ${t.file===curf?'selected':''}>${esc(t.title)} (${esc(t.file)})</option>`).join('') +
+    '</optgroup>';
+}
+
+async function doSettings(slug) {
+  const msg = $('#msg');
+  const body = {};
+  const st = (cur && cur.settings) || {};
+  const rate = $('#rate').value.trim();
+  if (rate && rate !== (st.rate || '')) body.rate = rate;
+  const mf = $('#musicsel').value;
+  if (mf && mf !== (st.music_selected || '')) body.music_file = mf;
+  if (!Object.keys(body).length) {
+    msg.textContent='Chưa có gì khác hiện tại — đổi tốc độ hoặc nhạc trước.';
+    return;
+  }
+  const r = await fetch(`/api/videos/${slug}/settings`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(body)});
+  if (r.ok) { msg.textContent='Đã xếp việc sửa.'; pollJob(slug); }
+  else { const j = await r.json().catch(()=>({}));
+         msg.textContent = j.detail || ('Lỗi '+r.status); }
+}
+
+async function doUpload(file) {
+  if (!file) return;
+  const slug0 = cur && cur.slug;
+  const msg = $('#msg');
+  msg.textContent = 'Đang tải lên...';
+  const r = await fetch(`/api/music/${encodeURIComponent(file.name)}`, {
+    method:'PUT', headers:{'Content-Type':'application/octet-stream'},
+    body:file});
+  if (r.ok) {
+    msg.textContent='Đã tải '+file.name+'.';
+    const j = await r.json().catch(()=>({}));
+    loadMusic(cur).then(() => {
+      if (cur && cur.slug === slug0 && j.file) {
+        const s2 = $('#musicsel');
+        if (s2) s2.value = j.file;
+      }
+    });
+  }
+  else { const j = await r.json().catch(()=>({}));
+         msg.textContent = j.detail || ('Lỗi '+r.status); }
+}
+
+async function attachRequested(d, file) {
+  const msg = $('#attachMsg');
+  const btn = $('#btnAttachMusic');
+  if (!file) return;
+  const say = t => { if (msg?.isConnected) msg.textContent = t; };
+  if (curVer || !btn || btn.disabled) return;
+  let queued = false;
+  if (!/\.(mp3|m4a|wav)$/i.test(file.name)) {
+    say('Chỉ nhận file .mp3, .m4a hoặc .wav.'); return; }
+  if (file.size > 50 * 1024 * 1024) {
+    say('File quá 50 MiB.'); return; }
+  if (btn && btn.dataset.busy === '1') return;
+  if (btn) { btn.dataset.busy = '1'; btn.disabled = true; }
+  try {
+    say('Đang tải lên...');
+    const up = await fetch(`/api/music/${encodeURIComponent(file.name)}`, {
+      method:'PUT', headers:{'Content-Type':'application/octet-stream'},
+      body:file});
+    if (up.status === 409) {
+      say('File trùng tên, hãy chọn file đó trong File đang có rồi '
+          + 'Áp cài đặt (hoặc đổi tên)');
+      return;
+    }
+    if (!up.ok) {
+      const j = await up.json().catch(()=>({}));
+      say(j.detail || ('Lỗi ' + up.status));
+      return;
+    }
+    const uj = await up.json().catch(()=>({}));
+    if (!uj.file) { say('Tải lên không rõ tên file.'); return; }
+    const still = !curVer && btn.isConnected && cur && cur.slug === d.slug
+                  && location.hash.slice(1) === d.slug;
+    if (!still) return;            // upload xong nhưng đã rời video này
+    say('Đã tải lên — đang xếp việc dựng lại...');
+    const r = await fetch(
+      `/api/videos/${encodeURIComponent(d.slug)}/settings`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({music_file: uj.file})});
+    if (!(cur && cur.slug === d.slug
+          && location.hash.slice(1) === d.slug)) return;
+    if (r.ok) {
+      queued = true;
+      say('Đã xếp việc dựng lại với bản nhạc mới.');
+      pollJob(d.slug);
+    } else {
+      const j = await r.json().catch(()=>({}));
+      say(j.detail || ('Lỗi ' + r.status));
+    }
+  } catch (e) {
+    if (btn && btn.isConnected) say('Mất kết nối máy chủ — thử lại.');
+  } finally {
+    if (btn && btn.isConnected) {
+      delete btn.dataset.busy;
+      btn.disabled = queued || !!curVer;
+    }
+  }
+}
+
+async function doReview(slug, action) {
+  const bo = $('#btnOk'), bn = $('#btnNo');
+  const wasOk = bo ? bo.disabled : true;
+  if (bo) bo.disabled = true;
+  if (bn) bn.disabled = true;
+  const note = $('#note').value;
+  const backend = ($('#backend')||{}).value || null;
+  let r;
+  try {
+    r = await fetch(`/api/videos/${slug}/review`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({action, note, backend})});
+  } catch (e) { r = null; }
+  if (!cur || cur.slug !== slug
+      || location.hash.slice(1) !== slug) return;
+  const msg = $('#msg');
+  if (r && r.ok) {
+    msg.textContent = action==='approve' ? 'Đã duyệt.' : 'Đã xếp việc sửa.';
+    if (action==='reject') { pollJob(slug); }
+    else openVideo(slug);
+  } else {
+    if (bn) bn.disabled = false;
+    if (bo) bo.disabled = wasOk;
+    if (r) {
+      const j = await r.json().catch(()=>({}));
+      msg.textContent = j.detail || ('Lỗi ' + r.status);
+    } else {
+      msg.textContent = 'Mất kết nối máy chủ — thử lại.';
+    }
+  }
+}
+
+route();
+</script>
+</body>
+</html>

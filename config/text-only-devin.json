@@ -1,0 +1,15 @@
+{
+  "permission_mode": "auto",
+  "disabled_tools": [
+    "exec", "read", "grep", "glob", "edit", "write", "apply_patch",
+    "browser_tab", "webfetch", "web_search", "sidekick", "run_subagent",
+    "skill", "mcp_call_tool", "mcp_read_resource", "write_to_process"
+  ],
+  "permissions": {
+    "deny": [
+      "exec", "Read(**)", "Write(**)", "edit", "write", "mcp__*",
+      "webfetch", "web_search", "browser_tab", "sidekick", "run_subagent"
+    ]
+  },
+  "version": 1
+}

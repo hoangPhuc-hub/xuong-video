@@ -1,0 +1,34 @@
+[project]
+name = "xuong-video"
+version = "0.1.0"
+description = "Xuong video — day chuyen san xuat video kien thuc tu dong"
+requires-python = ">=3.12"
+dependencies = [
+    "edge-tts>=7.3.1",
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+    "imageio-ffmpeg>=0.8.2",
+    "opencv-python-headless>=4.10,<5",
+    "uvicorn>=0.55.0",
+]
+
+[project.scripts]
+xuong = "xuong.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["xuong"]
+
+[tool.uv]
+exclude-newer = "2026-11-29T00:00:00Z"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+markers = ["slow: chạy pipeline ffmpeg thật trong mini root"]

@@ -1,0 +1,23 @@
+# Mỗi dòng một nasa_id — nguồn không bao giờ dùng.
+# Các mã dưới đây bị loại sau khi xem ảnh lưới ngày 2026-12-06: có chữ/biểu đồ/bảng tiêu đề, hoặc lạc đề.
+ARC-1978-AC78-9464
+ARC-1981-AC81-0787
+ARC-1992-AC78-9463
+ARC-20190801-AAV3211-OCSD-OrbitalManeuver-NASAWeb
+ARC-20221004-AAV3443-MoonOrigin-Social-NASAWeb-1080p
+GSFC_20150420_Orbit_m11858_2014
+GSFC_20150729_Yarkovsky_m11964_Effect
+GSFC_20170211_SDO_m12500_Year7
+GSFC_20170419_EarthFleet_m12586_2017
+GSFC_20170802_m12602_Dellingr
+GSFC_20170802_m12602_Dellingr_deployment
+GSFC_20170802_m12602_Dellingr_deploymentphotoseq
+GSFC_20171208_Archive_e001171
+GSFC_20181210_BlackMarble_m12616_PuertoRico
+GSFC_20190419_Earth_m13188_Orbit
+JPL-20221111-EARTHf-0001-Earth Water Budget Animation
+KSC-01172026-Artemis II_Rollout_Timelapse
+Moon to Mars Infrastructure
+Moon to Mars Transportation and Habitation
+NASA's Return to Venus
+jscm001441_Top_20_Earth_Images_of_2020-4kMP4

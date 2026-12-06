@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XưởngVideo — từ ý tưởng đến bàn duyệt</title>
+<style>
+  :root { --ink:#1c2929; --paper:#f6f4ed; --card:#fffdf7;
+          --teal:#12564d; --line:#ddd8c8; --mut:#6b7368; --orange:#d9702b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font-family:'Avenir Next','Segoe UI',sans-serif; font-size:16px; }
+  header { padding:22px 26px 16px;
+           background-image:
+             linear-gradient(rgba(18,86,77,.06) 1px, transparent 1px),
+             linear-gradient(90deg, rgba(18,86,77,.06) 1px, transparent 1px);
+           background-size:22px 22px;
+           border-bottom:1px solid var(--line); }
+  .inner { max-width:880px; margin:0 auto; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .mark { width:26px; height:18px; background:var(--orange);
+          border-radius:3px; position:relative; flex:none; }
+  .mark::after { content:''; position:absolute; right:-5px; top:5px;
+                 border-left:6px solid var(--orange);
+                 border-top:4px solid transparent;
+                 border-bottom:4px solid transparent; }
+  .brand b { font-family:Georgia,'Iowan Old Style',serif; font-size:20px; }
+  main { max-width:880px; margin:0 auto; padding:24px 20px 60px; }
+  .kicker { color:var(--teal); font-weight:700; letter-spacing:2px;
+            font-size:12px; margin:6px 0 4px; }
+  h1 { font-family:Georgia,'Iowan Old Style',serif;
+       font-size:clamp(32px,4.5vw,55px); line-height:1.1; margin:2px 0 14px; }
+  .inkrule { border:none; border-top:1px solid var(--ink);
+             width:56px; margin:0 0 22px; }
+  p.lede { font-size:18px; max-width:46ch; }
+  img.shot { width:100%; border:1px solid var(--line); border-radius:10px;
+             background:var(--card); }
+  .cap { color:var(--mut); font-size:13px; margin:6px 0 24px; }
+  ol.steps { padding-left:22px; }
+  ol.steps li { margin:10px 0; }
+  .card { background:var(--card); border:1px solid var(--line);
+          border-radius:10px; padding:14px 18px; margin:16px 0; }
+  a { color:var(--teal); }
+  .btn { display:inline-block; min-height:44px; padding:9px 20px;
+         border-radius:8px; border:1px solid var(--teal);
+         background:var(--teal); color:#fff; font-weight:700;
+         text-decoration:none; cursor:pointer; font-size:15px;
+         font-family:inherit; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .ghost { background:var(--card); color:var(--ink);
+           border-color:var(--line); }
+  footer { max-width:880px; margin:0 auto; padding:14px 20px 30px;
+           border-top:1px solid var(--line); color:var(--mut);
+           font-size:13px; }
+  @media (prefers-reduced-motion:reduce) { *{transition:none;animation:none;} }
+</style>
+</head>
+<body>
+<header><div class="inner brand">
+  <span class="mark"></span><b>XưởngVideo</b>
+</div></header>
+<main>
+  <p class="kicker">XƯỞNG / BÀN DỰNG</p>
+  <h1>Từ ý tưởng đến bàn duyệt.</h1>
+  <hr class="inkrule">
+  <p class="lede">Dây chuyền dựng video kiến thức chạy trên máy của bạn:
+    kịch bản tiếng Việt, hình từ thư viện NASA, giọng đọc tự động,
+    một bản dọc + một bản ngang — rồi trang duyệt để bạn xem, sửa và
+    duyệt từng video.</p>
+
+  <img class="shot" src="studio.png"
+       alt="Trang Tạo video của XưởngVideo: ô nhập ý tưởng, chọn AI viết
+            kịch bản, nút Tạo video và danh sách việc gần đây">
+  <p class="cap">Giao diện trang Tạo video chạy tại chỗ trên
+    <code>127.0.0.1</code> — trang tĩnh này chỉ giới thiệu, không chạy
+    dây chuyền.</p>
+
+  <div class="card">
+    <ol class="steps">
+      <li><b>Ý tưởng.</b> Bạn gõ một câu hỏi tiếng Việt; AI viết kịch bản
+        có soát lại sự thật (nghiên cứu → viết → đối chiếu nguồn).</li>
+      <li><b>Dựng.</b> Pipeline tải hình NASA, đọc giọng edge-tts,
+        ghép phụ đề và cắt thành video dọc + ngang, kèm kiểm lỗi tự động.</li>
+      <li><b>Duyệt.</b> Trang review cho xem từng cảnh, nguồn từng hình,
+        bản sửa theo ghi chú — người luôn bấm Duyệt cuối cùng.</li>
+    </ol>
+    <p><a class="btn" href="https://github.com/hoangPhuc-hub/xuong-video"
+       >Mã nguồn trên GitHub</a>
+       <a class="btn ghost" style="margin-left:8px"
+          href="https://hoangphuc-hub.github.io/so-tro/"
+          >Sổ Trọ — dự án khác</a></p>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:17px;margin-top:0">Nghe tham khảo: Ly Nhân Sầu</h2>
+    <p>Đối chiếu âm thanh đã chọn với bản do TSB phát hành:
+      <a href="https://www.tiktok.com/music/LY-NH%C3%82N-S%E1%BA%A6U-REMIX-TIKTOK-x-TSB-REMIX-7092691428706355995"
+        >Âm thanh đã chọn trên TikTok</a>
+      · <a href="https://music.apple.com/vn/album/ly-nh%C3%A2n-s%E1%BA%A7u/6773228368?i=6773228702"
+        >Bản TSB phát hành trên Apple Music</a>.</p>
+    <p><button type="button" class="btn ghost" id="officialPreview"
+       >Nghe thử bản TSB trên Apple Music</button>
+       <span class="mut">— Apple phát trực tiếp; có thể khác đoạn cắt trên TikTok.
+       Trang công khai này không lưu file nhạc hay video đã ghép.</span></p>
+    <div id="officialPlayer"></div>
+  </div>
+</main>
+<footer>XưởngVideo · dựng tại chỗ · hình &amp; tài liệu NASA
+  · lời đọc tiếng Việt</footer>
+<script>
+document.getElementById('officialPreview').addEventListener('click',
+  function () {
+    this.disabled = true;
+    var fr = document.createElement('iframe');
+    fr.src = 'https://embed.music.apple.com/vn/album/' +
+      'ly-nh%C3%A2n-s%E1%BA%A7u/6773228368?i=6773228702';
+    fr.width = '100%';
+    fr.height = '175';
+    fr.title = 'Nghe thử bản chính thức trên Apple Music';
+    fr.referrerPolicy = 'no-referrer';
+    fr.allow = 'encrypted-media';
+    document.getElementById('officialPlayer').appendChild(fr);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+# Duong dan ffmpeg/ffprobe: bo trong = tu dong (imageio-ffmpeg / ffprobe tren PATH)
+# ffmpeg_bin = ""
+# ffprobe_bin = ""
+
+[tts]
+voice = "vi-VN-NamMinhNeural"
+rate = "+18%"
+scene_gap = 0.12
+tail_pad = 0.18
+retries = 6
+
+[video]
+fps = 30
+doc = [1080, 1920]
+ngang = [1920, 1080]
+clip_min = 2.0
+clip_max = 3.0
+clip_target = 2.5
+end_card_seconds = 2.0
+crf = 20
+preset = "medium"
+
+[visuals]
+search_page_size = 40
+large_max_mb = 60
+medium_max_mb = 150
+image_max_mb = 30
+min_source_seconds = 6
+skip_head_frac = 0.15
+skip_tail_frac = 0.15
+min_luma = 6.0
+face_check = true
+image_zoom = 0.10
+image_exclude_patterns = ["map", "comparison", "infographic", "diagram", "chart", "graph", "spectrum", "spectra", "plot", "poster", "logo", "patch", "insignia", "portrait", "annotated", "labeled", "labelled", "figure", "ceremony", "conference", "employees", "students", "visitors", "team members", "engineers", "technicians", "workers", "crew members", "astronaut", "cleanroom", "clean room", "launch pad", "press site", "stereoscopic", "anaglyph"]
+image_min_side = 700
+image_min_aspect = 0.5
+image_max_aspect = 2.4
+exclude_patterns = ["we asked a nasa", "this week @nasa", "this week at nasa", "what's up", "what’s up", "sciencecast", "science live", "gravity assist", "podcast", "episode", "profile", "promo", "trailer", "teaser", "tutorial", "interview", "briefing", "news conference", "press conference", "presentation", "lecture", "webinar", "town hall", "live program", "launch coverage", "broadcast", "inside ksc", "kennedy countdown", "nasa minute", "space to ground", "behind the spacecraft", "spacecraft makers", "stemonstration", "surprisingly stem", "#asknasa", "talks about", "talk about", "explains", "discuss", "soundbite", "sound bite", "twitch", "poem"]
+exclude_id_regex = "^(ksc_|van_)\\d"
+prefer_patterns = ["animation", "visualization", "simulation", "artist concept", "artist's concept", "b-roll", "timelapse", "time-lapse", "time lapse", "flyover", "fly-through", "4k", "ultra hd"]
+
+[subtitles]
+font_name = "Arial"
+max_words = 2
+max_chars = 12
+break_gap = 0.10
+size_doc = 118
+size_ngang = 110
+pos_y_doc = 0.58
+pos_y_ngang = 0.50
+outline = 8
+shadow = 2
+highlight_color = "&H0000F6FF"
+
+[audio]
+target_lufs = -14.0
+true_peak = -1.5
+lra = 11.0
+music_below_voice_lu = 12.0   # music is set this many LU below the voice before ducking (gain computed per track)
+duck_threshold = 0.03
+duck_ratio = 8
+duck_attack_ms = 20
+duck_release_ms = 400
+sfx_enabled = false
+
+[qa]
+duration_min = 55.0
+duration_max = 90.0
+lufs_min = -16.0
+lufs_max = -12.0
+subtitle_coverage_min = 0.98
+
+[music]
+credit_license = "CC BY 4.0"
+
+[[music.tracks]]
+title = "Lightless Dawn"
+file = "Lightless Dawn.mp3"
+
+[[music.tracks]]
+title = "Interloper"
+file = "Interloper.mp3"
+
+[[music.tracks]]
+title = "Black Vortex"
+file = "Black Vortex.mp3"
+
+[[music.tracks]]
+title = "The Escalation"
+file = "The Escalation.mp3"
+
+[[music.tracks]]
+title = "All This"
+file = "All This.mp3"
+
+[web]
+host = "127.0.0.1"
+port = 8790
+
+[llm]
+# Dùng lệnh trên PATH; nếu cần, thay bằng đường dẫn CLI Devin trên máy của bạn.
+devin_bin = "devin"
+
+# Trang duyệt gọi một bộ lập kế hoạch chỉ đọc. Việc sửa file và dựng là do
+# worker của XưởngVideo thực hiện, không cấp shell toàn quyền cho ghi chú web.
+[agent]
+backend = "devin"
+auto_run = true
+timeout_minutes = 60
+
+[agent.backends.devin]
+argv = ["{devin_bin}", "--config", "{project_dir}/config/text-only-devin.json", "--process-model", "in-process", "--sandbox", "--permission-mode", "auto", "--respect-workspace-trust", "false", "--prompt-file", "{prompt_file}", "-p"]
+auth = ["{devin_bin}", "auth", "status"]
+
+[agent.backends.codex]
+argv = ["{codex_bin}", "exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral", "--ignore-user-config", "--disable", "shell_tool", "--disable", "unified_exec", "-c", "web_search=\"disabled\"", "--color", "never", "-C", "{job_dir}", "-"]
+auth = ["{codex_bin}", "login", "status"]
+stdin = true
+
+[agent.backends.fake]
+argv = ["{python}", "{project_dir}/tools/fake_revision.py", "{prompt_file}"]
