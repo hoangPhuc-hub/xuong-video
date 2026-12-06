@@ -355,6 +355,10 @@ def create_app(cfg: Config | None = None,
                                 content={"detail": str(e)})
         return queue.public_creation(job)
 
+    @app.get("/api/devin-worktree")
+    def devin_worktree():
+        return queue.devin_status()
+
     @app.get("/api/creations")
     def creations_list():
         return {"jobs": queue.creations(),

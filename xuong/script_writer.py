@@ -11,6 +11,7 @@ from typing import Protocol
 import httpx
 
 from . import paths
+from .devin_session import SessionError, resolve_session
 from .schema import validate_script
 
 
@@ -31,35 +32,44 @@ class LLMBackend(Protocol):
 
 
 class DevinCliBackend:
-    """Call the Devin CLI binary: `devin -p <prompt>`.
+    """Devin CLI: luôn resume đúng phiên đã ghim trong Git worktree.
 
-    Trang thai: chua chay thu duoc — CLI chua dang nhap ("Login canceled").
+    Không pin được -> BackendError trước khi gửi prompt; không tự tạo phiên,
+    không mở song song, không in stderr/chat cũ vào lỗi.
     """
 
     name = "devin"
 
     def __init__(self, bin: str | None = None, model: str | None = None,
-                 timeout: int = 900):
+                 timeout: int = 900, worktree: str | None = None):
         self.bin = bin or os.environ.get("XUONG_DEVIN_BIN") or "devin"
         self.model = model or os.environ.get("XUONG_DEVIN_MODEL") or None
         self.timeout = timeout
+        self.worktree = worktree
 
     def complete(self, prompt: str) -> str:
-        cmd = [self.bin, "-p", prompt]
-        if self.model:
-            cmd += ["--model", self.model]
         try:
-            proc = subprocess.run(
-                cmd, capture_output=True, text=True, timeout=self.timeout
-            )
+            sess = resolve_session(self.bin, self.worktree, pin=True)
+            cmd = sess.argv(self.bin)
+            if self.model:
+                cmd += ["--model", self.model]
+            cmd += ["-p", "--", prompt]
+            with sess.lease():
+                proc = subprocess.run(
+                    cmd, cwd=sess.worktree, stdin=subprocess.DEVNULL,
+                    capture_output=True, text=True, timeout=self.timeout
+                )
+        except SessionError as e:
+            raise BackendError(str(e)) from e
         except FileNotFoundError as e:
             raise BackendError(f"Không tìm thấy devin CLI: {self.bin}") from e
         except subprocess.TimeoutExpired as e:
-            raise BackendError(f"devin CLI quá thời gian ({self.timeout}s)") from e
-        if proc.returncode != 0:
-            tail = (proc.stderr or proc.stdout or "").strip()[-800:]
             raise BackendError(
-                f"devin CLI lỗi (exit {proc.returncode}): {tail}"
+                f"devin CLI quá thời gian ({self.timeout}s)") from e
+        if proc.returncode != 0:
+            raise BackendError(
+                f"phiên Devin ghim lỗi (exit {proc.returncode}) — "
+                "không tự mở/đổi phiên khác"
             )
         return proc.stdout
 
@@ -104,9 +114,10 @@ class OpenAICompatBackend:
             raise BackendError(f"OpenAI-compatible backend lỗi: {e}") from e
 
 
-def make_backend(name: str, devin_bin: str | None = None) -> LLMBackend:
+def make_backend(name: str, devin_bin: str | None = None,
+                 devin_worktree: str | None = None) -> LLMBackend:
     if name == "devin":
-        return DevinCliBackend(bin=devin_bin)
+        return DevinCliBackend(bin=devin_bin, worktree=devin_worktree)
     if name == "openai":
         return OpenAICompatBackend()
     raise BackendError(f"Backend không biết: {name}")

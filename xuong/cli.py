@@ -92,7 +92,8 @@ def _cmd_write(slug: str, topic: str, backend_name: str, force: bool,
     if sf.exists() and not force:
         print(f"[{slug}] đã có script.json — dùng --force để ghi đè")
         return 1
-    backend = make_backend(backend_name, cfg.llm.devin_bin)
+    backend = make_backend(backend_name, cfg.llm.devin_bin,
+                           cfg.llm.devin_worktree)
     writer = ScriptWriter(backend)
     try:
         script = writer.write_script(topic)
@@ -116,7 +117,8 @@ def _cmd_factcheck(slug: str, backend_name: str, cfg) -> int:
     if not sf.exists():
         print(f"[{slug}] không có script.json")
         return 1
-    backend = make_backend(backend_name, cfg.llm.devin_bin)
+    backend = make_backend(backend_name, cfg.llm.devin_bin,
+                           cfg.llm.devin_worktree)
     writer = ScriptWriter(backend)
     try:
         script = json.loads(sf.read_text(encoding="utf-8"))

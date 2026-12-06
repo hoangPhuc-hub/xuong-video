@@ -36,8 +36,11 @@ def client(tmp_path):
     (d2 / "script.json").write_text(json.dumps({"title": "Video Hai"}))
     (d2 / "qa.json").write_text(json.dumps({"ready_for_review": True,
                                             "checks": []}))
-    app = create_app(load_config(), videos_dir=vids,
-                     queue=RevisionQueue(load_config(), videos_dir=vids))
+    cfg = load_config()
+    cfg.raw.setdefault("agent", {})["backend"] = "fake"
+    cfg.raw["agent"]["auto_run"] = False
+    app = create_app(cfg, videos_dir=vids,
+                     queue=RevisionQueue(cfg, videos_dir=vids))
     return TestClient(app, base_url="http://127.0.0.1")
 
 

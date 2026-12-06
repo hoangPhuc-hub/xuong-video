@@ -114,6 +114,10 @@ stdin = true
 
 @pytest.fixture
 def mini_root(tmp_path, monkeypatch):
+    # hàng đợi test: bỏ qua cổng ghim phiên Devin (backend mini vẫn là
+    # fake-subprocess, không liên quan pin thật)
+    monkeypatch.setattr(RevisionQueue, "_require_devin",
+                        lambda self: None)
     root = tmp_path / "proj"
     for d in ("videos", "assets/music", "assets/fonts", "prompts", "tools"):
         (root / d).mkdir(parents=True)

@@ -1,6 +1,7 @@
 """Hàng đợi sửa video: ghi chú web -> kế hoạch (local/CLI agent) -> dựng tách biệt -> xuất bản."""
 from __future__ import annotations
 
+import contextlib
 import datetime
 import hashlib
 import json
@@ -20,6 +21,7 @@ from . import config as config_mod
 from . import ff, music as music_mod, paths
 from .creation_content import DraftError, NeedsInput, create_story
 from .config import Config
+from .devin_session import SessionError, resolve_session
 from .schema import validate_script
 from .script_writer import extract_json_object
 
@@ -239,6 +241,15 @@ def _earliest_step(plan: dict) -> str:
             if step:
                 idx = min(idx, _STEP_ORDER.index(step))
     return _STEP_ORDER[idx]
+
+
+def _job_view(job: dict | None) -> dict | None:
+    """Bản sao job đưa ra web/API: cắt trường nội bộ như _devin_binding."""
+    if job is None:
+        return None
+    view = dict(job)
+    view.pop("_devin_binding", None)
+    return view
 
 
 def speed_note_plan(note: str) -> dict | None:
@@ -544,6 +555,10 @@ class RevisionQueue:
         backend = backend or self._agent_cfg()["backend"]
         if backend not in self._agent_cfg()["backends"]:
             raise QueueError(f"backend '{backend}' chưa khai báo trong config.toml")
+        session = None
+        if (backend == "devin" and not settings
+                and speed_note_plan(note) is None):
+            session = self._require_devin()
         with self._lock:
             cur = self._find(slug)
             if cur and cur["state"] in _ACTIVE:
@@ -558,12 +573,14 @@ class RevisionQueue:
                 "rev": None, "version": None,
                 "summary": "", "question": "", "error": "",
             }
+            if session is not None:
+                job["_devin_binding"] = session.binding_key
             self._jobs.append(job)
             self._save_reg()
             _set_review(vdir, "dang_sua", note or "",
                         {"job_id": job["id"], "backend": backend})
         self.start()
-        return dict(job)
+        return _job_view(job)
 
     def approve(self, slug: str, note: str = "") -> dict:
         """Duyệt: chỉ khi đang cho_duyet + QA sẵn sàng + không có việc."""
@@ -611,7 +628,7 @@ class RevisionQueue:
                         {"job_id": job["id"], "backend": job.get("backend")})
         if proc and proc.poll() is None:
             _kill_group(proc)
-        return dict(job)
+        return _job_view(job)
 
     def job_for(self, slug: str) -> dict | None:
         with self._lock:
@@ -619,6 +636,7 @@ class RevisionQueue:
             if not job:
                 return None
             j = dict(job)
+        j.pop("_devin_binding", None)
         j["elapsed"] = self._elapsed(j)
         j["log_tail"] = self._log_tail(j)
         return j
@@ -897,6 +915,29 @@ class RevisionQueue:
                 "python": sys.executable,
                 "project_dir": str(paths._root())}
 
+    def _devin_session(self, *, pin: bool):
+        return resolve_session(self.cfg.llm.devin_bin,
+                               self.cfg.llm.devin_worktree, pin=pin)
+
+    def _require_devin(self):
+        """Cổng trước khi xếp việc: phiên + argv phải hợp lệ, không ghi gì."""
+        try:
+            sess = self._devin_session(pin=True)
+            sess.argv(self.cfg.llm.devin_bin)      # kiểm chính sách, không chạy
+            return sess
+        except SessionError as e:
+            raise QueueError(str(e)) from e
+
+    def devin_status(self) -> dict:
+        """Trạng thái chỉ đọc cho trang — không ghim, không tạo phiên."""
+        try:
+            sess = self._devin_session(pin=False)
+            sess.argv(self.cfg.llm.devin_bin)      # kiểm chính sách, không chạy
+        except SessionError as e:
+            return {"available": False, "message": str(e)}
+        return {"available": True,
+                "message": "Devin dùng lại một phiên trong worktree."}
+
     def _backend_def(self, name: str) -> dict | None:
         return self._agent_cfg()["backends"].get(name)
 
@@ -980,45 +1021,76 @@ class RevisionQueue:
         """Chạy CLI read-only; trả (stdout, error). Không ghi output thô vào
         log — chỉ giai đoạn + mã thoát."""
         backend = job["backend"]
-        bdef = self._backend_def(backend)
-        if not bdef:
-            return "", f"backend '{backend}' chưa khai báo trong config.toml"
         prompt_file = job_dir / "prompt.md"
         prompt_file.write_text(prompt_text, encoding="utf-8")
-        argv = self._fmt_argv(list(bdef.get("argv") or []), job_dir,
-                              prompt_file)
-        if not argv:
-            return "", f"backend '{backend}' không có argv"
-        use_stdin = bool(bdef.get("stdin"))
+        cwd = job_dir
+        lease = contextlib.nullcontext()
+        if backend == "devin":
+            # Devin luôn resume đúng phiên đã ghim tại gốc worktree; mọi argv
+            # template cũ bị bỏ qua. Không pin được -> lỗi trước khi launch.
+            try:
+                sess = self._devin_session(pin=True)
+            except SessionError as e:
+                return "", str(e)
+            if job.get("_devin_binding", sess.binding_key) != sess.binding_key:
+                return "", ("Phiên Devin đã đổi sau khi xếp việc — dừng, "
+                            "không gửi sang chat khác.")
+            try:
+                argv = sess.argv(self.cfg.llm.devin_bin) + [
+                    "--prompt-file", str(prompt_file.resolve()), "-p"]
+            except SessionError as e:
+                return "", str(e)
+            cwd = sess.worktree
+            lease = sess.lease()
+            use_stdin = False
+        else:
+            bdef = self._backend_def(backend)
+            if not bdef:
+                return "", (f"backend '{backend}' chưa khai báo trong "
+                            "config.toml")
+            argv = self._fmt_argv(list(bdef.get("argv") or []), job_dir,
+                                  prompt_file)
+            if not argv:
+                return "", f"backend '{backend}' không có argv"
+            use_stdin = bool(bdef.get("stdin"))
         timeout = self._agent_cfg()["timeout_minutes"] * 60
         log(f"chạy backend {backend} (argv[0]={Path(argv[0]).name}, "
             f"stdin={use_stdin})")
+        # lease giữ từ trước Popen tới hết communicate/dọn dẹp khi bị huỷ
         try:
-            proc = subprocess.Popen(
-                argv, cwd=str(job_dir),
-                stdin=subprocess.PIPE if use_stdin else subprocess.DEVNULL,
-                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                text=True, start_new_session=True)
-        except FileNotFoundError:
-            return "", (f"không tìm thấy lệnh '{argv[0]}' của backend "
-                        f"{backend}")
-        if not self._register_proc(job, proc):
-            return "", ""   # bị dừng trong lúc spawn — nhóm đã bị kill
-        try:
-            out, _ = proc.communicate(
-                input=prompt_text if use_stdin else None, timeout=timeout)
-        except subprocess.TimeoutExpired:
-            _kill_group(proc)
-            return "", f"backend {backend} quá {timeout:.0f} giây"
-        finally:
-            with self._lock:
-                self._procs.pop(job["id"], None)
+            with lease:
+                try:
+                    proc = subprocess.Popen(
+                        argv, cwd=str(cwd),
+                        stdin=(subprocess.PIPE if use_stdin
+                               else subprocess.DEVNULL),
+                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                        text=True, start_new_session=True)
+                except FileNotFoundError:
+                    return "", (f"không tìm thấy lệnh '{argv[0]}' của "
+                                f"backend {backend}")
+                if not self._register_proc(job, proc):
+                    return "", ""   # bị dừng lúc spawn — nhóm đã bị kill
+                try:
+                    out, _ = proc.communicate(
+                        input=prompt_text if use_stdin else None,
+                        timeout=timeout)
+                except subprocess.TimeoutExpired:
+                    _kill_group(proc)
+                    return "", f"backend {backend} quá {timeout:.0f} giây"
+                finally:
+                    with self._lock:
+                        self._procs.pop(job["id"], None)
+        except SessionError as e:
+            return "", str(e)
         log(f"backend {backend} thoát với mã {proc.returncode}")
         if job["state"] == "cancelled":
             return "", ""
         if proc.returncode != 0:
-            return "", (f"backend {backend} thoát với mã {proc.returncode} "
-                        "— xem lệnh trạng thái đăng nhập/đổi backend")
+            tail = (" — không tự mở/đổi phiên chat khác"
+                    if backend == "devin" else "")
+            return "", (f"backend {backend} thoát với mã {proc.returncode}"
+                        + tail + " — xem lệnh trạng thái đăng nhập/đổi backend")
         return out or "", None
 
     # ---------- dựng + kiểm + xuất bản ----------
@@ -1230,6 +1302,7 @@ class RevisionQueue:
         if backend not in self._agent_cfg()["backends"]:
             raise QueueError(
                 f"backend '{backend}' chưa khai báo trong config.toml")
+        session = self._require_devin() if backend == "devin" else None
         with self._lock:
             slug = "video-" + uuid.uuid4().hex[:12]
             used = {j["slug"] for j in self._jobs}
@@ -1243,10 +1316,12 @@ class RevisionQueue:
                 "finished_at": None, "rev": None, "version": None,
                 "summary": "", "question": "", "error": "",
             }
+            if session is not None:
+                job["_devin_binding"] = session.binding_key
             self._jobs.append(job)
             self._save_reg()
         self.start()
-        return dict(job)
+        return _job_view(job)
 
     def public_creation(self, job: dict) -> dict:
         return _creation_public(job)
@@ -1276,7 +1351,7 @@ class RevisionQueue:
             proc = self._procs.get(job["id"])
         if proc and proc.poll() is None:
             _kill_group(proc)
-        return dict(job)
+        return _job_view(job)
 
     def _set_stage(self, job: dict, key: str) -> None:
         with self._lock:

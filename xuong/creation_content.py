@@ -54,7 +54,7 @@ claims[].text. Không thêm trường khác.
 {"title":"...","hook":"...","description":"...","scenes":[{"narration":"...",
 "keyword":"...","images":["id"],"visual_media":"auto"}],"claims":[{"text":"...","source_id":"id",
 "evidence":"an exact quote from the excerpt"}]}"""
-_CHECK = """Kiểm độc lập lời đọc và từng claim của kịch bản với đúng tài liệu
+_CHECK = """Đối chiếu lời đọc và từng claim của kịch bản với đúng tài liệu
 đã cung cấp. Những câu hỏi, hình dung và lời chuyển ý không phải nhận định thực
 tế, trừ khi ngầm đưa ra thông tin mới. Kiểm cả số liệu, quan hệ nhân quả, tính
 chính xác của bản dịch, việc gán sai cho ảnh hoặc dụng cụ, và mức độ đáp ứng
@@ -173,7 +173,7 @@ def materialize(raw: dict, docs: list[dict]) -> tuple[dict, list[dict]]:
 
 def create_story(brief: str, backend: str, ask: Callable[[str, str], str],
                  stage: Callable[[str], None], save: Callable[[str, object], None]):
-    """ask writes into a separate working directory per call; save stores evidence."""
+    """Each step keeps separate artifacts, regardless of the backend's session."""
     stage("research")
     plan = _one(ask("research", _prompt(_SEARCH, {"brief": brief})))
     queries = plan.get("queries")
@@ -205,7 +205,7 @@ def create_story(brief: str, backend: str, ask: Callable[[str, str], str],
             if issues:
                 raise DraftError("; ".join(issues)[:720])
             return script, {"checked_at": datetime.now(timezone.utc).isoformat(),
-                            "checker": f"{backend} · kiểm độc lập trên tài liệu NASA", "items": items}
+                            "checker": f"{backend} · đối chiếu với tài liệu NASA", "items": items}
         except DraftError as exc:
             feedback = str(exc)
     raise NeedsInput(f"Chưa đủ căn cứ để dựng sau hai bản nháp: {feedback}")

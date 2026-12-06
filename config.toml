@@ -109,7 +109,7 @@ auto_run = true
 timeout_minutes = 60
 
 [agent.backends.devin]
-argv = ["{devin_bin}", "--config", "{project_dir}/config/text-only-devin.json", "--process-model", "in-process", "--sandbox", "--permission-mode", "auto", "--respect-workspace-trust", "false", "--prompt-file", "{prompt_file}", "-p"]
+# Only resume a verified session in its linked worktree; no unbound command.
 auth = ["{devin_bin}", "auth", "status"]
 
 [agent.backends.codex]

@@ -132,6 +132,7 @@ class WebConfig:
 @dataclass
 class LLMConfig:
     devin_bin: str
+    devin_worktree: str | None = None
 
 
 @dataclass
@@ -294,7 +295,8 @@ def _build(raw: dict) -> Config:
             user_artist=mus.get("user_artist"),
         ),
         web=WebConfig(host=web["host"], port=int(web["port"])),
-        llm=LLMConfig(devin_bin=llm.get("devin_bin", "devin")),
+        llm=LLMConfig(devin_bin=llm.get("devin_bin", "devin"),
+                      devin_worktree=llm.get("devin_worktree")),
         ffmpeg_bin=raw.get("ffmpeg_bin") or _default_ffmpeg(),
         ffprobe_bin=raw.get("ffprobe_bin") or _default_ffprobe(),
         raw=raw,

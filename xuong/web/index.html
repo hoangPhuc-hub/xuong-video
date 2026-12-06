@@ -173,6 +173,42 @@ window.addEventListener('hashchange', route);
 
 /* ---------- tạo video ---------- */
 
+function showDevinNotice(sel, node, defaultBackend) {
+  /* Chỉ fetch /api/devin-worktree một lần khi backend hiệu lực là devin;
+     đổi select chỉ repaint, không refetch, không tự đổi lựa chọn. */
+  if (!sel || !node) return;
+  let st = null, fetching = null;
+  const effective = () => sel.value || defaultBackend;
+  const paint = () => {
+    if (effective() !== 'devin' || !node.isConnected) {
+      node.style.display = 'none'; node.textContent = ''; return;
+    }
+    node.style.display = '';
+    if (st === null) { node.textContent = ''; return; }
+    node.textContent = st.available
+      ? (st.message || '')
+      : ((st.message || 'Devin chưa có phiên trong worktree.')
+         + ' Bạn có thể chọn Codex.');
+  };
+  const ensure = () => {
+    if (effective() !== 'devin' || !node.isConnected) return;
+    if (!fetching)
+      fetching = fetch('/api/devin-worktree')
+        .then(r => r.ok ? r.json() : {available:false,
+              message:'Không kiểm tra được phiên Devin.'})
+        .catch(() => ({available:false,
+              message:'Không kiểm tra được phiên Devin.'}));
+    fetching.then(res => {
+      if (!node.isConnected || effective() !== 'devin') return;
+      st = res;
+      paint();
+    });
+  };
+  sel.addEventListener('change', () => { paint(); ensure(); });
+  paint();
+  ensure();
+}
+
 async function showCreate() {
   const keep = sessionStorage.getItem('xuong-draft') || '';
   $('#view').innerHTML = `
@@ -192,6 +228,7 @@ async function showCreate() {
             <option value="devin">Devin</option>
             <option value="codex">Codex</option>
           </select>
+          <p class="mut" id="devinNote" style="margin:6px 0 0"></p>
         </div>
         <button class="btn btn-pri" id="btnCreate"
           ${keep.trim() ? '' : 'disabled'}>Tạo video</button>
@@ -221,6 +258,9 @@ async function showCreate() {
   } catch (e) {
     const m = $('#createMsg');
     if (m) m.textContent = 'Mất kết nối máy chủ — tải lại trang sau.';
+  } finally {
+    if (bsel.isConnected)
+      showDevinNotice(bsel, $('#devinNote'), 'devin');
   }
 }
 
@@ -442,6 +482,7 @@ function render(d) {
         <option value="devin">Dùng Devin cho lần này</option>
         <option value="codex">Dùng Codex cho lần này</option>
       </select>
+      <p class="mut" id="devinNote2" style="margin-top:2px"></p>
       <p>
         <button class="btn btn-ok" id="btnOk"
           ${(ready && stt==='cho_duyet'
@@ -578,6 +619,7 @@ function render(d) {
   document.querySelectorAll('.vlink').forEach(a =>
     a.onclick = e => { e.preventDefault(); viewVersion(d.slug, +a.dataset.v); });
   loadMusic(d);
+  showDevinNotice($('#backend'), $('#devinNote2'), d.backend);
   updateJob(d);
   const jobActive = d.job && (d.job.state==='queued'||d.job.state==='running');
   if (jobActive) {
